@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Planner</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --paper:   #f7f4ee;
+    --paper2:  #f0ece2;
+    --ink:     #1c1a16;
+    --ink-mid: #5a5648;
+    --ink-dim: #a09a8c;
+    --rule:    #ddd8cc;
+    --accent:  #c45c2e;       /* burnt sienna — warm, distinctive */
+    --accent2: #3a6b5c;       /* deep teal — the secondary */
+    --sky:     #e8f0ee;
+    --amber:   #f2e0c8;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans:  'Inter', system-ui, sans-serif;
+    --mono:  'JetBrains Mono', monospace;
+    --shadow: 0 1px 3px rgba(28,26,22,.08), 0 4px 16px rgba(28,26,22,.06);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--paper2); color: var(--ink); font-family: var(--sans); min-height: 100vh; }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    font-family: var(--serif);
+    font-size: 18px;
+    letter-spacing: .01em;
+    color: var(--paper);
+  }
+  .logo em { color: var(--accent); font-style: normal; }
+
+  .week-nav { display: flex; align-items: center; gap: 12px; }
+  .week-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: .05em;
+    min-width: 140px; text-align: center;
+    color: #a09a8c;
+  }
+  .btn-arrow {
+    background: none; border: 1px solid #333; color: #aaa;
+    width: 28px; height: 28px; border-radius: 4px;
+    cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+  }
+  .btn-arrow:hover { background: #333; color: var(--paper); border-color: #555; }
+
+  /* ── DAY STRIP ── */
+  .day-strip {
+    background: var(--paper);
+    border-bottom: 2px solid var(--rule);
+    display: flex;
+    box-shadow: var(--shadow);
+  }
+  .day-pill {
+    flex: 1; padding: 10px 4px 8px;
+    text-align: center; cursor: pointer;
+    border-right: 1px solid var(--rule);
+    transition: background .15s;
+    position: relative;
+  }
+  .day-pill:last-child { border-right: none; }
+  .day-pill:hover { background: var(--paper2); }
+  .day-pill.active { background: var(--accent); }
+  .day-pill.active .dp-name,
+  .day-pill.active .dp-date,
+  .day-pill.active .dp-pct { color: #fff; }
+  .day-pill.today .dp-date { color: var(--accent); font-weight: 700; }
+  .day-pill.active.today .dp-date { color: #fff; }
+  .dp-name { font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-dim); }
+  .dp-date { font-family: var(--serif); font-size: 20px; color: var(--ink); margin: 1px 0; }
+  .dp-pct  { font-family: var(--mono); font-size: 9px; color: var(--ink-dim); }
+  .dp-dot  { width: 4px; height: 4px; background: var(--accent2); border-radius: 50%; position: absolute; top: 7px; right: 8px; display: none; }
+  .day-pill.has-done .dp-dot { display: block; }
+
+  /* ── GEN BAR ── */
+  .gen-bar {
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+    padding: 9px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+  }
+  .gen-status { font-family: var(--mono); font-size: 10px; color: var(--ink-dim); letter-spacing: .04em; }
+
+  .gen-btns { display: flex; gap: 8px; }
+  .btn {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .06em;
+    padding: 6px 14px; border-radius: 4px; border: none; cursor: pointer;
+    transition: all .15s; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:hover { opacity: .85; }
+  .btn:active { transform: scale(.97); }
+  .btn-day  { background: var(--paper2); color: var(--ink-mid); border: 1px solid var(--rule); }
+  .btn-week { background: var(--accent); color: #fff; font-weight: 600; }
+  .btn-day:hover { background: var(--rule); }
+
+  /* ── MAIN ── */
+  .main { max-width: 660px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  /* week mini bar */
+  .week-mini { display: flex; gap: 5px; margin-bottom: 20px; }
+  .wm-col {
+    flex: 1; background: var(--paper); border: 1px solid var(--rule);
+    border-radius: 5px; padding: 6px 4px; text-align: center; cursor: pointer;
+    transition: border-color .15s;
+  }
+  .wm-col:hover { border-color: var(--accent); }
+  .wm-col.wm-active { border-color: var(--accent); background: #fdf5f2; }
+  .wm-name { font-family: var(--mono); font-size: 8px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-dim); }
+  .wm-pct  { font-family: var(--serif); font-size: 13px; margin-top: 2px; }
+  .wm-bar  { height: 2px; background: var(--rule); border-radius: 99px; margin-top: 4px; overflow: hidden; }
+  .wm-fill { height: 100%; background: var(--accent2); border-radius: 99px; transition: width .4s; }
+
+  /* stats */
+  .stat-row { display: flex; gap: 10px; margin-bottom: 18px; }
+  .stat-card {
+    flex: 1; background: var(--paper); border: 1px solid var(--rule);
+    border-radius: 6px; padding: 10px 12px;
+    display: flex; flex-direction: column; align-items: flex-start;
+  }
+  .sc-num { font-family: var(--serif); font-size: 22px; }
+  .sc-lbl { font-family: var(--mono); font-size: 9px; letter-spacing: .07em; color: var(--ink-dim); margin-top: 2px; }
+  .sc-accent { border-top: 2px solid var(--accent); }
+  .sc-green  { border-top: 2px solid var(--accent2); }
+  .sc-amber  { border-top: 2px solid #c8943a; }
+
+  /* progress */
+  .prog-wrap { margin-bottom: 20px; }
+  .prog-label { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--ink-dim); margin-bottom: 5px; }
+  .prog-track { height: 4px; background: var(--rule); border-radius: 99px; overflow: hidden; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 99px; transition: width .4s; }
+
+  /* timeline */
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .tl-block {
+    display: flex; gap: 0;
+    border-left: 3px solid var(--rule);
+    margin-left: 46px;
+    padding: 0 0 4px 0;
+    position: relative;
+  }
+  .tl-block::before {
+    content: '';
+    position: absolute; left: -6px; top: 14px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--paper2); border: 2px solid var(--rule);
+  }
+  .tl-block.bt-commitment::before { background: var(--accent); border-color: var(--accent); }
+  .tl-block.bt-task::before       { background: var(--accent2); border-color: var(--accent2); }
+  .tl-block.bt-break::before      { background: #c8943a; border-color: #c8943a; }
+
+  .tl-time {
+    position: absolute; left: -46px; top: 10px;
+    font-family: var(--mono); font-size: 9px; color: var(--ink-dim);
+    text-align: right; width: 36px; line-height: 1.4;
+  }
+
+  .tl-card {
+    margin: 6px 0 6px 14px;
+    flex: 1;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 10px 12px;
+    display: flex; align-items: flex-start; gap: 10px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .tl-card:hover { border-color: var(--ink-dim); box-shadow: var(--shadow); }
+  .tl-block.bt-commitment .tl-card { background: #fdf5f2; border-color: #e8c8bb; }
+  .tl-block.bt-done .tl-card { opacity: .45; }
+  .tl-block.bt-done .tl-title { text-decoration: line-through; }
+
+  .tl-body { flex: 1; }
+  .tl-label {
+    font-family: var(--mono); font-size: 8px; letter-spacing: .1em;
+    text-transform: uppercase; padding: 1px 5px; border-radius: 2px;
+    display: inline-block; margin-bottom: 3px;
+  }
+  .lbl-c { background: #f7ded5; color: var(--accent); }
+  .lbl-t { background: #daeee9; color: var(--accent2); }
+  .lbl-b { background: #fcecd8; color: #a0722a; }
+  .tl-title { font-size: 13px; font-weight: 500; line-height: 1.3; }
+  .tl-note  { font-size: 11px; color: var(--ink-mid); margin-top: 3px; line-height: 1.4; }
+
+  .tl-check {
+    flex-shrink: 0; width: 20px; height: 20px;
+    border-radius: 3px; border: 1.5px solid var(--rule);
+    background: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; transition: all .15s; margin-top: 1px;
+  }
+  .tl-check:hover { border-color: var(--accent2); }
+  .tl-check.ck-done { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+  .tl-check.ck-lock { cursor: default; border-color: var(--rule); color: var(--ink-dim); font-size: 9px; }
+
+  /* empty / loading */
+  .empty {
+    text-align: center; padding: 60px 20px;
+    font-family: var(--serif); font-size: 15px; color: var(--ink-mid);
+  }
+  .empty .icon { font-size: 36px; display: block; margin-bottom: 14px; }
+  .empty-sub { font-family: var(--sans); font-size: 12px; color: var(--ink-dim); margin-top: 6px; }
+  .gen-btn-inline {
+    margin-top: 18px; display: inline-flex;
+    font-family: var(--mono); font-size: 11px;
+    background: var(--accent); color: #fff; padding: 8px 18px; border-radius: 4px;
+    border: none; cursor: pointer; letter-spacing: .05em;
+  }
+
+  .loading-wrap { text-align: center; padding: 60px 20px; }
+  .spinner {
+    width: 28px; height: 28px; border: 2px solid var(--rule);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin .7s linear infinite; margin: 0 auto 14px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); }
+
+  .regen-hint {
+    margin-top: 24px; padding: 10px 14px;
+    border: 1px dashed var(--rule); border-radius: 5px;
+    font-family: var(--mono); font-size: 10px; color: var(--ink-dim); text-align: center;
+  }
+
+  /* error */
+  .error-card {
+    background: #fff5f5; border: 1px solid #f8c5c5; border-radius: 6px;
+    padding: 16px 20px; font-family: var(--mono); font-size: 11px; color: #b94040;
+    text-align: center; margin-top: 20px;
+  }
+
+  /* remaining tasks panel */
+  .remaining-panel {
+    margin-top: 24px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .remaining-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper2);
+  }
+  .remaining-title {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--ink-mid);
+  }
+  .remaining-count {
+    font-family: var(--mono); font-size: 10px;
+    background: var(--accent); color: #fff;
+    padding: 2px 7px; border-radius: 99px;
+  }
+  .remaining-count.all-done { background: var(--accent2); }
+  .remaining-list { padding: 8px 0; }
+  .remaining-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 14px;
+    font-size: 12px; color: var(--ink);
+    border-bottom: 1px solid var(--rule);
+  }
+  .remaining-item:last-child { border-bottom: none; }
+  .remaining-item .ri-time {
+    font-family: var(--mono); font-size: 10px; color: var(--ink-dim); min-width: 90px;
+  }
+  .remaining-item .ri-title { flex: 1; }
+  .remaining-all-done {
+    padding: 16px; text-align: center;
+    font-family: var(--serif); font-size: 14px; color: var(--accent2);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Weekly <em>Planner</em></div>
+  <div class="week-nav">
+    <button class="btn-arrow" onclick="shiftWeek(-1)">◀</button>
+    <div class="week-label" id="weekLabel">—</div>
+    <button class="btn-arrow" onclick="shiftWeek(1)">▶</button>
+  </div>
+</header>
+
+<div class="day-strip" id="dayStrip"></div>
+
+<div class="gen-bar">
+  <div class="gen-status" id="genStatus">Ready — generate a day or the full week</div>
+  <div class="gen-btns">
+    <button class="btn btn-day"  onclick="generateDay()">▸ This day</button>
+    <button class="btn btn-week" id="weekBtn" onclick="generateWeek()">▸▸ Full week</button>
+  </div>
+</div>
+
+<div class="main" id="main"></div>
+
+<script>
+// ════════════════════════════════════
+//  CONSTANTS
+// ════════════════════════════════════
+const DAYS_S = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAYS_L = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DAYS_K = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+
+const COMMITMENT_RULES = [
+  { days: ['monday','wednesday','friday'], slots: [
+      { start:'15:30', end:'19:00', label:'Fencing class' },
+      { start:'19:30', end:'20:00', label:'Dinner' }
+  ]},
+  { days: ['monday','tuesday','wednesday','thursday','friday'], slots: [
+      { start:'06:00', end:'08:00', label:'Trading' }
+  ]},
+  { days: ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'], slots: [
+      { start:'09:00', end:'09:30', label:'Breakfast' }
+  ]},
+  { days: ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'], slots: [
+      { start:'12:00', end:'13:00', label:'Lunch' }
+  ]},
+  { days: ['tuesday','thursday','saturday','sunday'], slots: [
+      { start:'19:00', end:'19:30', label:'Dinner' }
+  ]},
+  { days: ['tuesday','thursday'], slots: [
+      { start:'10:00', end:'11:30', label:"Ms. Woodman Class" }
+  ]},
+  { days: ['thursday'], slots: [
+      { start:'16:30', end:'17:30', label:'Life coaching' }
+  ]},
+  { days: ['tuesday'], slots: [
+      { start:'19:30', end:'20:30', label:'Jordan Peterson Academy' }
+  ]},
+  { days: ['monday','wednesday','friday'], slots: [
+      { start:'13:00', end:'15:00', label:'Trading and News Analysis Review' }
+  ]}
+];
+
+const TASK_RULES = [
+  { text:'News Analysis',   days: DAYS_K.slice(),                                                      priority:'high', duration:15, note:'Schedule before 1:00 PM' },
+  { text:'Draw / Animate',  days: DAYS_K.slice(),                                                      priority:'med',  duration:60 },
+  { text:'AP Homework',     days: ['monday','tuesday','wednesday','thursday','friday'],                 priority:'high', duration:60 },
+  { text:'Piano',           days: ['monday','tuesday','wednesday','thursday','friday'],                 priority:'med',  duration:30 },
+  { text:'Exercise',        days: ['monday','tuesday','wednesday','thursday','friday','sunday'],        priority:'high', duration:60 },
+  { text:'Shower',          days: DAYS_K.slice(),                                                      priority:'high', duration:30 }
+];
+
+// ════════════════════════════════════
+//  STATE
+// ════════════════════════════════════
+let weekData   = {};   // key → { blocks, generated, loading, error }
+let weekOffset = 0;
+let activeDayIdx = new Date().getDay();
+
+// ════════════════════════════════════
+//  UTILITIES
+// ════════════════════════════════════
+function getWeekDates(offset = 0) {
+  const today = new Date();
+  const sun = new Date(today);
+  sun.setDate(today.getDate() - today.getDay() + offset * 7);
+  return Array.from({length:7},(_,i)=>{ const d=new Date(sun); d.setDate(sun.getDate()+i); return d; });
+}
+function dateKey(d) { return d.toISOString().slice(0,10); }
+function todayKey() { return dateKey(new Date()); }
+
+function getCommitmentsFor(dk) {
+  let slots = [];
+  COMMITMENT_RULES.forEach(r => { if(r.days.includes(dk)) r.slots.forEach(s=>slots.push({...s})); });
+  slots.sort((a,b)=>a.start.localeCompare(b.start));
+  const seen=new Set();
+  return slots.filter(s=>{ const k=s.start+s.end+s.label; if(seen.has(k))return false; seen.add(k); return true; });
+}
+function getTasksFor(dk) { return TASK_RULES.filter(r=>r.days.includes(dk)); }
+function diffMin(s,e) {
+  const [sh,sm]=s.split(':').map(Number),[eh,em]=e.split(':').map(Number);
+  return Math.max(0,(eh*60+em)-(sh*60+sm));
+}
+function fmt12(t) {
+  const [h,m]=t.split(':').map(Number);
+  return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`;
+}
+
+// ════════════════════════════════════
+//  CHROME
+// ════════════════════════════════════
+function renderChrome() {
+  const dates = getWeekDates(weekOffset);
+  const f = d => d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  document.getElementById('weekLabel').textContent = `${f(dates[0])} – ${f(dates[6])}`;
+
+  const strip = document.getElementById('dayStrip');
+  strip.innerHTML = '';
+  dates.forEach((d,i) => {
+    const key = dateKey(d);
+    const data = weekData[key];
+    const tasks = data ? data.blocks.filter(b=>b.type==='task') : [];
+    const done  = tasks.filter(b=>b.done).length;
+    const pct   = tasks.length ? Math.round(done/tasks.length*100) : (data?.generated?100:0);
+    const isToday = key===todayKey();
+    const hasDone = done > 0;
+
+    const el = document.createElement('div');
+    el.className = `day-pill ${i===activeDayIdx?'active':''} ${isToday?'today':''} ${hasDone?'has-done':''}`;
+    el.innerHTML = `
+      <div class="dp-dot"></div>
+      <div class="dp-name">${DAYS_S[i]}</div>
+      <div class="dp-date">${d.getDate()}</div>
+      <div class="dp-pct">${data?.generated ? pct+'%' : '—'}</div>
+    `;
+    el.onclick = () => { activeDayIdx=i; renderChrome(); renderDay(); };
+    strip.appendChild(el);
+  });
+}
+
+// ════════════════════════════════════
+//  DAY VIEW
+// ════════════════════════════════════
+function renderDay() {
+  const dates = getWeekDates(weekOffset);
+  const d = dates[activeDayIdx];
+  const key = dateKey(d);
+  const data = weekData[key];
+  const main = document.getElementById('main');
+
+  if (!data || !data.generated) {
+    main.innerHTML = `
+      <div class="empty">
+        <span class="icon">📋</span>
+        ${DAYS_L[activeDayIdx]}'s schedule hasn't been built yet.
+        <div class="empty-sub">Hit the button below to generate it with AI.</div>
+        <button class="gen-btn-inline" onclick="generateDay()">Build ${DAYS_L[activeDayIdx]}</button>
+      </div>`;
+    if (data?.loading) main.innerHTML = `<div class="loading-wrap"><div class="spinner"></div><div class="loading-text">Drafting ${DAYS_L[activeDayIdx]}…</div></div>`;
+    if (data?.error)   main.innerHTML += `<div class="error-card">Something went wrong — try again.</div>`;
+    return;
+  }
+
+  if (data.loading) {
+    main.innerHTML = `<div class="loading-wrap"><div class="spinner"></div><div class="loading-text">Drafting ${DAYS_L[activeDayIdx]}…</div></div>`;
+    return;
+  }
+
+  const blocks = data.blocks;
+  const tasks  = blocks.filter(b=>b.type==='task');
+  const done   = tasks.filter(b=>b.done).length;
+  const pct    = tasks.length ? Math.round(done/tasks.length*100) : 0;
+  const freeMin = blocks.filter(b=>b.type!=='commitment').reduce((s,b)=>s+diffMin(b.start,b.end),0);
+
+  main.innerHTML = '';
+
+  // Week mini
+  const allDates = getWeekDates(weekOffset);
+  const wm = document.createElement('div');
+  wm.className = 'week-mini';
+  allDates.forEach((dd,i) => {
+    const k=dateKey(dd), dd_data=weekData[k];
+    const t=dd_data?dd_data.blocks.filter(b=>b.type==='task'):[];
+    const dn=t.filter(b=>b.done).length;
+    const p=t.length?Math.round(dn/t.length*100):(dd_data?.generated?100:0);
+    const col=document.createElement('div');
+    col.className=`wm-col ${i===activeDayIdx?'wm-active':''}`;
+    col.innerHTML=`
+      <div class="wm-name">${DAYS_S[i]}</div>
+      <div class="wm-pct" style="color:${dd_data?.generated?(p===100?'var(--accent2)':'var(--accent)'):'var(--ink-dim)'}">${dd_data?.generated?p+'%':'·'}</div>
+      <div class="wm-bar"><div class="wm-fill" style="width:${p}%"></div></div>
+    `;
+    col.onclick=()=>{activeDayIdx=i;renderChrome();renderDay();};
+    wm.appendChild(col);
+  });
+  main.appendChild(wm);
+
+  // Stats
+  const sr = document.createElement('div');
+  sr.className = 'stat-row';
+  sr.innerHTML = `
+    <div class="stat-card sc-accent"><div class="sc-num">${blocks.length}</div><div class="sc-lbl">blocks</div></div>
+    <div class="stat-card sc-green"><div class="sc-num">${done} / ${tasks.length}</div><div class="sc-lbl">tasks done</div></div>
+    <div class="stat-card sc-amber"><div class="sc-num">${(freeMin/60).toFixed(1)}h</div><div class="sc-lbl">free time</div></div>
+  `;
+  main.appendChild(sr);
+
+  // Progress
+  const pw = document.createElement('div');
+  pw.className = 'prog-wrap';
+  pw.innerHTML = `
+    <div class="prog-label"><span>${DAYS_L[activeDayIdx]}</span><span>${pct}% complete</span></div>
+    <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+  `;
+  main.appendChild(pw);
+
+  // Timeline
+  const tl = document.createElement('div');
+  tl.className = 'timeline';
+  blocks.forEach(b => {
+    const isCom = b.type==='commitment';
+    const isTask= b.type==='task';
+    const isBrk = b.type==='break';
+    const isDone= b.done && isTask;
+
+    const row = document.createElement('div');
+    row.className = `tl-block ${isCom?'bt-commitment':''} ${isTask?'bt-task':''} ${isBrk?'bt-break':''} ${isDone?'bt-done':''}`;
+
+    const lblC = isCom?'lbl-c':isBrk?'lbl-b':'lbl-t';
+    const lblT = isCom?'FIXED':isBrk?'BREAK':'TASK';
+
+    const checkHtml = isCom
+      ? `<button class="tl-check ck-lock" title="Fixed">🔒</button>`
+      : `<button class="tl-check ${b.done?'ck-done':''}" onclick="toggle('${key}',${b.id})">${b.done?'✓':''}</button>`;
+
+    row.innerHTML = `
+      <div class="tl-time">${fmt12(b.start)}<br>${fmt12(b.end)}</div>
+      <div class="tl-card">
+        <div class="tl-body">
+          <span class="tl-label ${lblC}">${lblT}</span>
+          <div class="tl-title">${b.title}</div>
+          ${b.note?`<div class="tl-note">${b.note}</div>`:''}
+        </div>
+        ${checkHtml}
+      </div>
+    `;
+    tl.appendChild(row);
+  });
+  main.appendChild(tl);
+
+  const hint = document.createElement('div');
+  hint.className = 'regen-hint';
+  hint.textContent = 'Use "This day" or "Full week" above to regenerate the schedule.';
+  main.appendChild(hint);
+
+  // Remaining tasks panel
+  const remaining = tasks.filter(b => !b.done);
+  const rpanel = document.createElement('div');
+  rpanel.className = 'remaining-panel';
+  if (remaining.length === 0) {
+    rpanel.innerHTML = `
+      <div class="remaining-header">
+        <span class="remaining-title">Remaining Tasks</span>
+        <span class="remaining-count all-done">All done</span>
+      </div>
+      <div class="remaining-all-done">🎉 Everything's checked off for ${DAYS_L[activeDayIdx]}!</div>
+    `;
+  } else {
+    const itemsHtml = remaining.map(b => `
+      <div class="remaining-item">
+        <span class="ri-time">${fmt12(b.start)} – ${fmt12(b.end)}</span>
+        <span class="ri-title">${b.title}</span>
+      </div>
+    `).join('');
+    rpanel.innerHTML = `
+      <div class="remaining-header">
+        <span class="remaining-title">Remaining Tasks</span>
+        <span class="remaining-count">${remaining.length} left</span>
+      </div>
+      <div class="remaining-list">${itemsHtml}</div>
+    `;
+  }
+  main.appendChild(rpanel);
+}
+
+function toggle(dayKey, id) {
+  const data = weekData[dayKey];
+  if (!data) return;
+  const b = data.blocks.find(x=>x.id===id);
+  if (!b || b.type==='commitment') return;
+  b.done = !b.done;
+  renderChrome(); renderDay();
+}
+
+// ════════════════════════════════════
+//  GENERATION
+// ════════════════════════════════════
+function buildPrompt(dayIdx) {
+  const dayName = DAYS_K[dayIdx];
+  const dayDisplay = DAYS_L[dayIdx];
+  const commits = getCommitmentsFor(dayName);
+  const tasks   = getTasksFor(dayName);
+
+  const cText = commits.length
+    ? commits.map(c=>`- ${c.start}–${c.end}: ${c.label}`).join('\n')
+    : 'None';
+  const tText = tasks.length
+    ? tasks.map(t=>`- ${t.text} (${t.duration} min, priority: ${t.priority})`).join('\n')
+    : 'None';
+
+  return `You are a daily schedule assistant. Create a realistic schedule for ${dayDisplay} from 6:00 AM to 11:00 PM.
+
+FIXED COMMITMENTS (never move or overlap):
+${cText}
+
+TASKS to schedule in free time (high priority first):
+${tText}
+
+Rules:
+- Never overlap commitments
+- Include short 10–15 min breaks between tasks
+- Shower must always be placed in the evening (after 19:30 or later)
+- On Mon/Wed/Fri, Shower goes right after Fencing class (19:00) before or after Dinner depending on fit
+- On all other days, place Shower no earlier than 20:00
+- Tasks must always be scheduled for their full duration — never cut a task short to fit a gap; find a different slot instead
+- AP Homework must always be scheduled for the full 60 minutes, especially on Thursday
+- News Analysis must always be scheduled before 13:00 (1:00 PM)
+- High priority tasks go earlier in the day
+- On heavy days (fencing until 7pm), schedule lighter tasks in the morning
+- Add a wind-down block in the evening if time allows
+
+Respond ONLY with valid JSON, no markdown fences:
+{"blocks":[{"start":"HH:MM","end":"HH:MM","type":"commitment|task|break","title":"string","note":"optional tip"}]}`;
+}
+
+async function callAPI(prompt) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      model:'claude-sonnet-4-6', max_tokens:1000,
+      messages:[{role:'user',content:prompt}]
+    })
+  });
+  const data = await res.json();
+  const raw = data.content.map(b=>b.text||'').join('');
+  return JSON.parse(raw.replace(/```json|```/g,'').trim());
+}
+
+async function generateDay() {
+  const dates = getWeekDates(weekOffset);
+  const key = dateKey(dates[activeDayIdx]);
+  weekData[key] = {blocks:[],generated:false,loading:true};
+  document.getElementById('genStatus').textContent = `Building ${DAYS_L[activeDayIdx]}…`;
+  renderChrome(); renderDay();
+  try {
+    const parsed = await callAPI(buildPrompt(activeDayIdx));
+    weekData[key] = {blocks:parsed.blocks.map((b,i)=>({...b,id:i,done:false})),generated:true,loading:false};
+    document.getElementById('genStatus').textContent = `${DAYS_L[activeDayIdx]} ready ✓`;
+  } catch(e) {
+    weekData[key] = {blocks:[],generated:false,loading:false,error:true};
+    document.getElementById('genStatus').textContent = `Error — please try again`;
+  }
+  renderChrome(); renderDay();
+}
+
+async function generateWeek() {
+  const dates = getWeekDates(weekOffset);
+  const btn = document.getElementById('weekBtn');
+  btn.disabled=true; btn.textContent='⏳ Working…';
+  dates.forEach(d => { weekData[dateKey(d)]={blocks:[],generated:false,loading:true}; });
+  let done=0;
+  document.getElementById('genStatus').textContent='Generating all 7 days…';
+  renderChrome(); renderDay();
+
+  await Promise.all(dates.map(async(d,i) => {
+    const key=dateKey(d);
+    try {
+      const parsed = await callAPI(buildPrompt(i));
+      weekData[key]={blocks:parsed.blocks.map((b,bi)=>({...b,id:bi,done:false})),generated:true,loading:false};
+    } catch(e) {
+      weekData[key]={blocks:[],generated:false,loading:false,error:true};
+    }
+    done++;
+    document.getElementById('genStatus').textContent=`Generated ${done}/7 days…`;
+    renderChrome();
+    if(i===activeDayIdx) renderDay();
+  }));
+
+  document.getElementById('genStatus').textContent='Full week ready ✓';
+  btn.disabled=false; btn.textContent='▸▸ Full week';
+  renderChrome(); renderDay();
+}
+
+function shiftWeek(delta) {
+  weekOffset+=delta;
+  weekData={};
+  activeDayIdx = weekOffset===0 ? new Date().getDay() : 0;
+  renderChrome(); renderDay();
+}
+
+// init
+renderChrome(); renderDay();
+</script>
+</body>
+</html>
